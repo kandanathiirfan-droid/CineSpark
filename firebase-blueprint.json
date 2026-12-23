@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Private profile and contact PII for an authenticated Movie Magic user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address from Google Auth.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional E.164 or 10-digit mobile number for SMS alerts.",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "name", "email", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A confirmed cinema ticket booking owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "userPhone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "movieId": {
+          "type": "number"
+        },
+        "movieTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "language": {
+          "type": "string",
+          "enum": ["te", "hi", "en", "ta"]
+        },
+        "languageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "theatreId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "theatreName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "screenId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "screenLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "showtimeKey": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seatIds": {
+          "type": "array",
+          "description": "Bounded list of up to 10 seat codes booked."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "convenienceFee": {
+          "type": "number"
+        },
+        "gst": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "paymentRef": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "qrPayload": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "notificationStatus": {
+          "type": "string",
+          "enum": ["sent", "subscribed_pending_confirmation", "missing_secrets", "failed"]
+        },
+        "notificationMessage": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userEmail",
+        "movieId",
+        "movieTitle",
+        "language",
+        "languageLabel",
+        "city",
+        "theatreId",
+        "theatreName",
+        "screenLabel",
+        "date",
+        "time",
+        "showtimeKey",
+        "seatIds",
+        "subtotal",
+        "convenienceFee",
+        "gst",
+        "total",
+        "paymentMethod",
+        "paymentRef",
+        "qrPayload",
+        "status",
+        "notificationStatus",
+        "notificationMessage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShowtimeSeatState": {
+      "title": "ShowtimeSeatState",
+      "description": "Compact non-PII seat lock state for a single showtime, capped at 86 seats.",
+      "type": "object",
+      "properties": {
+        "showtimeKey": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookedSeats": {
+          "type": "array",
+          "description": "Bounded list (max 150) of booked seat IDs for double-booking prevention across all auditorium sizes."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["showtimeKey", "bookedSeats", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly owner-isolated private PII profile for each user."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Confirmed cinema ticket bookings scoped strictly to userId == request.auth.uid."
+    },
+    "/showtimes/{showtimeKey}": {
+      "schema": { "$ref": "#/entities/ShowtimeSeatState" },
+      "description": "Single-document seat lock map per showtime (no PII, bounded to 86 seats) used inside Firestore transactions to block double booking."
+    }
+  }
+}

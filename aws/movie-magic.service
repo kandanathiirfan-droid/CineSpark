@@ -1,0 +1,23 @@
+[Unit]
+Description=Movie Magic Flask Application (Gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/opt/movie-magic/aws
+EnvironmentFile=/opt/movie-magic/aws/.env
+RuntimeDirectory=movie-magic
+RuntimeDirectoryMode=0755
+ExecStart=/opt/movie-magic/venv/bin/gunicorn -c /opt/movie-magic/aws/gunicorn.conf.py app:app
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/run/movie-magic
+
+[Install]
+WantedBy=multi-user.target

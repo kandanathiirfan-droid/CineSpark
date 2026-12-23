@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Movie Magic — Midnight Premiere (AWS Flask Edition){% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div id="hero-canvas-wrap" aria-hidden="true"></div>
+  <div class="hero-scrim" aria-hidden="true"></div>
+  <div class="container hero-content">
+    <p class="kicker">MIDNIGHT PREMIERE · AWS DYNAMODB &amp; SNS</p>
+    <h1>Cinema Reimagined in Every Dimension</h1>
+    <p class="lead">
+      Book Telugu, Hindi, English, and Tamil movies with live TMDB posters and trailers, a curved 3D auditorium seat map, atomic DynamoDB double-booking protection, and Amazon SNS e-ticket emails.
+    </p>
+    <div class="hero-actions">
+      <a href="#catalog" class="btn-primary" data-cursor="book">Explore Movies</a>
+      <select id="city-select" class="mm-select" aria-label="Select city">
+        {% for c in cities %}
+          <option value="{{ c }}" {% if c == active_city %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+</section>
+
+<section id="catalog" class="container" style="padding-top:42px;padding-bottom:64px">
+  <div class="controls-row">
+    <div class="tab-group" role="tablist" aria-label="Movie language">
+      {% for t in language_tabs %}
+        <button type="button" class="tab-btn {% if t.code == active_lang %}active{% endif %}" data-lang-tab="{{ t.code }}">
+          {{ t.label }} <span style="opacity:0.75;font-size:0.75rem">{{ t.native }}</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="tab-group">
+      <button type="button" class="tab-btn {% if active_status == 'now_playing' %}gold-active{% endif %}" data-status-tab="now_playing">Now Showing</button>
+      <button type="button" class="tab-btn {% if active_status == 'upcoming' %}gold-active{% endif %}" data-status-tab="upcoming">Upcoming</button>
+    </div>
+  </div>
+
+  <div class="mm-glass search-box">
+    <div class="search-row">
+      <input id="movie-search" type="search" class="mm-input" placeholder="Search by title, genre, or language (press / to focus)…" aria-label="Search movies" />
+      <select id="genre-select" class="mm-select" aria-label="Filter by genre">
+        <option value="">All Genres</option>
+      </select>
+    </div>
+
+    <div class="keycaps" aria-hidden="true">
+      <div class="keycap-row">
+        {% for k in ['Q','W','E','R','T','Y','U','I','O','P'] %}
+          <span class="keycap" data-key="{{ k }}">{{ k }}</span>
+        {% endfor %}
+      </div>
+      <div class="keycap-row">
+        {% for k in ['A','S','D','F','G','H','J','K','L'] %}
+          <span class="keycap" data-key="{{ k }}">{{ k }}</span>
+        {% endfor %}
+      </div>
+      <div class="keycap-row">
+        {% for k in ['Z','X','C','V','B','N','M'] %}
+          <span class="keycap" data-key="{{ k }}">{{ k }}</span>
+        {% endfor %}
+        <span class="keycap wide" data-key="SPACE">Space</span>
+        <span class="keycap" data-key="BACK">Del</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="catalog-message"></div>
+
+  <div id="movie-grid" class="movie-grid" data-lang="{{ active_lang }}" data-status="{{ active_status }}" data-city="{{ active_city }}">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+
+  <div id="scroll-sentinel" style="padding:28px 0;text-align:center">
+    <button id="load-more-btn" type="button" class="btn-ghost" style="display:none">Load More Movies</button>
+  </div>
+</section>
+{% endblock %}

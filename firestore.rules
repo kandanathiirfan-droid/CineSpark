@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny everything not explicitly permitted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -----------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Owner check supports both Google Sign-In and newly registered Firebase
+    // Email/Password users while still strictly verifying UID identity.
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function matchesTokenEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 120
+        && request.auth.token.email is string
+        && email == request.auth.token.email;
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -----------------------------------------------------------------------
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && isValidOptionalString(data, 'phone', 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail',
+          'movieId', 'movieTitle', 'language', 'languageLabel',
+          'city', 'theatreId', 'theatreName', 'screenLabel',
+          'date', 'time', 'showtimeKey', 'seatIds',
+          'subtotal', 'convenienceFee', 'gst', 'total',
+          'paymentMethod', 'paymentRef', 'qrPayload',
+          'status', 'notificationStatus', 'notificationMessage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'userPhone',
+          'movieId', 'movieTitle', 'language', 'languageLabel',
+          'city', 'theatreId', 'theatreName', 'screenId', 'screenLabel',
+          'date', 'time', 'showtimeKey', 'seatIds',
+          'subtotal', 'convenienceFee', 'gst', 'total',
+          'paymentMethod', 'paymentRef', 'qrPayload',
+          'status', 'notificationStatus', 'notificationMessage',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120
+        && isValidOptionalString(data, 'userPhone', 20)
+        && data.movieId is number && data.movieId > 0
+        && data.movieTitle is string && data.movieTitle.size() >= 1 && data.movieTitle.size() <= 140
+        && data.language in ['te', 'hi', 'en', 'ta']
+        && data.languageLabel is string && data.languageLabel.size() >= 1 && data.languageLabel.size() <= 24
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && isValidId(data.theatreId) && data.theatreId.size() <= 80
+        && data.theatreName is string && data.theatreName.size() >= 1 && data.theatreName.size() <= 120
+        && isValidOptionalString(data, 'screenId', 80)
+        && data.screenLabel is string && data.screenLabel.size() >= 1 && data.screenLabel.size() <= 60
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.size() >= 4 && data.time.size() <= 20
+        && isValidId(data.showtimeKey)
+        && data.seatIds is list && data.seatIds.size() >= 1 && data.seatIds.size() <= 10
+        && data.seatIds[0] is string && data.seatIds[0].size() >= 2 && data.seatIds[0].size() <= 4
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000
+        && data.convenienceFee is number && data.convenienceFee >= 0 && data.convenienceFee <= 5000
+        && data.gst is number && data.gst >= 0 && data.gst <= 10000
+        && data.total is number && data.total >= data.subtotal && data.total <= 65000
+        && data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 40
+        && isValidId(data.paymentRef) && data.paymentRef.size() <= 40
+        && data.qrPayload is string && data.qrPayload.size() >= 4 && data.qrPayload.size() <= 1000
+        && data.status in ['confirmed', 'cancelled']
+        && data.notificationStatus in ['sent', 'subscribed_pending_confirmation', 'missing_secrets', 'failed']
+        && data.notificationMessage is string && data.notificationMessage.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShowtimeState(data, showtimeKey) {
+      return data.keys().hasAll(['showtimeKey', 'bookedSeats', 'updatedAt'])
+        && data.keys().hasOnly(['showtimeKey', 'bookedSeats', 'updatedAt'])
+        && data.showtimeKey is string && data.showtimeKey == showtimeKey && isValidId(data.showtimeKey)
+        && data.bookedSeats is list && data.bookedSeats.size() <= 150
+        && (data.bookedSeats.size() == 0 || (data.bookedSeats[0] is string && data.bookedSeats[0].size() >= 2 && data.bookedSeats[0].size() <= 4))
+        && data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. Private User Profile (Split PII Collection)
+    // -----------------------------------------------------------------------
+    match /users/{userId}/private/info {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivateInfo(incoming(), userId)
+        && matchesTokenEmail(incoming().email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivateInfo(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Bookings (Owner-Only, Immutable Core Fields, Terminal State Lock)
+    // -----------------------------------------------------------------------
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(bookingId)
+        && isSignedIn()
+        && isValidBooking(incoming())
+        && incoming().id == bookingId
+        && matchesTokenEmail(incoming().userEmail)
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId)
+        && isSignedIn()
+        && isValidBooking(incoming())
+        && existing().userId == request.auth.uid
+        && existing().status != 'cancelled'
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().userEmail == existing().userEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update notification delivery status
+          incoming().diff(existing()).affectedKeys().hasOnly(['notificationStatus', 'notificationMessage', 'updatedAt'])
+          // Action 2: Cancel booking (terminal transition)
+          || (incoming().status == 'cancelled'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(bookingId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Showtime Seat State (Non-PII, Single-Doc Transaction Lock, No List)
+    // -----------------------------------------------------------------------
+    match /showtimes/{showtimeKey} {
+      allow get: if isValidId(showtimeKey);
+      allow list: if false;
+      allow create: if isValidId(showtimeKey)
+        && isSignedIn()
+        && isValidShowtimeState(incoming(), showtimeKey)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(showtimeKey)
+        && isSignedIn()
+        && isValidShowtimeState(incoming(), showtimeKey)
+        && incoming().showtimeKey == existing().showtimeKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['bookedSeats', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

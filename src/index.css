@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+:root {
+  --mm-bg: #07050c;
+  --mm-surface: rgba(19, 13, 33, 0.72);
+  --mm-surface-solid: #130d21;
+  --mm-surface-elevated: #1c1330;
+  --mm-border: rgba(248, 245, 255, 0.11);
+  --mm-border-strong: rgba(240, 42, 166, 0.42);
+  --mm-text: #f8f5ff;
+  --mm-muted: #a79cbf;
+  --mm-magenta: #f02aa6;
+  --mm-magenta-soft: #ff5ac2;
+  --mm-gold: #f4c44e;
+  --mm-gold-deep: #c9921e;
+}
+
+@layer base {
+  html {
+    background-color: var(--mm-bg);
+    color: var(--mm-text);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--mm-bg);
+    background-image:
+      radial-gradient(ellipse 68% 48% at 18% 0%, rgba(122, 26, 118, 0.24), transparent 72%),
+      radial-gradient(ellipse 56% 42% at 88% 12%, rgba(244, 196, 78, 0.08), transparent 68%),
+      radial-gradient(ellipse 60% 50% at 50% 100%, rgba(72, 22, 110, 0.20), transparent 74%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .font-display {
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.mm-glass {
+  background: rgba(18, 12, 31, 0.72);
+  border: 1px solid rgba(248, 245, 255, 0.11);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.mm-glass-strong {
+  background: rgba(14, 9, 25, 0.88);
+  border: 1px solid rgba(248, 245, 255, 0.14);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+/* Never apply backdrop-filter over active WebGL canvases */
+.mm-webgl-overlay {
+  background: rgba(11, 7, 20, 0.84);
+  border: 1px solid rgba(248, 245, 255, 0.12);
+}
+
+.mm-perspective {
+  perspective: 1200px;
+}
+
+.mm-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.mm-backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.mm-rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.mm-ticket-notch-top {
+  background-image: radial-gradient(circle at 0 50%, transparent 10px, #161026 10.5px);
+}
+
+.mm-skeleton {
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(240, 42, 166, 0.09) 48%,
+    rgba(244, 196, 78, 0.07) 56%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 220% 100%;
+  animation: mmShimmer 1.6s linear infinite;
+}
+
+@keyframes mmShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.mm-headline-balance {
+  text-wrap: balance;
+}
+
+/* Hide default cursor only when custom spotlight cursor is active on non-touch fine pointers */
+@media (pointer: fine) and (hover: hover) {
+  body.mm-custom-cursor,
+  body.mm-custom-cursor a,
+  body.mm-custom-cursor button,
+  body.mm-custom-cursor [role="button"],
+  body.mm-custom-cursor input,
+  body.mm-custom-cursor select {
+    cursor: none !important;
+  }
+}
+
+/* Curtain pleat texture */
+.mm-curtain-left {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #1a0826 0px,
+      #2d0d3d 18px,
+      #12041c 36px,
+      #240a32 54px
+    );
+  box-shadow: inset -18px 0 36px rgba(0, 0, 0, 0.72), 4px 0 28px rgba(240, 42, 166, 0.25);
+}
+
+.mm-curtain-right {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #240a32 0px,
+      #12041c 18px,
+      #2d0d3d 36px,
+      #1a0826 54px
+    );
+  box-shadow: inset 18px 0 36px rgba(0, 0, 0, 0.72), -4px 0 28px rgba(240, 42, 166, 0.25);
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0612;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(167, 156, 191, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(240, 42, 166, 0.52);
+}
+
+/* Ticket tear line */
+.mm-perforation {
+  background-image: linear-gradient(to right, rgba(244, 196, 78, 0.55) 48%, transparent 48%);
+  background-size: 12px 2px;
+  background-repeat: repeat-x;
+}
+
+.mm-perforation-vertical {
+  background-image: linear-gradient(to bottom, rgba(244, 196, 78, 0.55) 48%, transparent 48%);
+  background-size: 2px 12px;
+  background-repeat: repeat-y;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .mm-skeleton {
+    animation: none;
+  }
+  body.mm-custom-cursor,
+  body.mm-custom-cursor a,
+  body.mm-custom-cursor button {
+    cursor: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

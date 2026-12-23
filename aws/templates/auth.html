@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Register' if mode == 'register' else 'Sign In' }} — Movie Magic{% endblock %}
+
+{% block content %}
+<section class="container" style="padding:56px 20px;max-width:480px">
+  <div class="mm-glass" style="padding:28px;border-radius:20px">
+    <p class="kicker">MIDNIGHT PREMIERE PASS</p>
+    <h1 class="font-display" style="margin:0 0 18px;font-size:2.6rem">
+      {% if notice %}Account Created{% elif mode == 'register' %}Create Account{% else %}Welcome Back{% endif %}
+    </h1>
+
+    {% if notice %}
+      <div class="alert {% if notice.status in ['subscribed_pending_confirmation', 'sent'] %}alert-ok{% else %}alert-warn{% endif %}">
+        <strong>{% if notice.status == 'subscribed_pending_confirmation' %}Confirm your ticket email subscription{% elif notice.status == 'sent' %}SMS Ticket Alerts Ready{% else %}Notification setup note{% endif %}</strong><br />
+        {{ notice.message }}
+      </div>
+      <a data-curtain href="{{ url_for('index') }}" class="btn-primary" style="width:100%;margin-top:12px">Continue to Movie Magic</a>
+    {% else %}
+      <div class="tab-group" style="display:grid;grid-template-columns:1fr 1fr;margin-bottom:20px">
+        <a href="{{ url_for('auth_page', mode='login') }}" class="tab-btn {% if mode == 'login' %}active{% endif %}" style="text-align:center">Sign In</a>
+        <a href="{{ url_for('auth_page', mode='register') }}" class="tab-btn {% if mode == 'register' %}active{% endif %}" style="text-align:center">Register</a>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-err">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" style="display:grid;gap:14px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <input type="hidden" name="mode" value="{{ mode }}" />
+
+        {% if mode == 'register' %}
+          <label style="display:grid;gap:6px;font-size:0.82rem;color:#cbbfe5">
+            Full name
+            <input name="name" type="text" required minlength="2" class="mm-input" placeholder="Aarav Nair" />
+          </label>
+
+          <label style="display:grid;gap:6px;font-size:0.82rem;color:#cbbfe5">
+            Mobile number (for SMS tickets — no email required!)
+            <input name="phone" type="tel" class="mm-input" placeholder="9876543210 or +919876543210" />
+          </label>
+
+          <label style="display:grid;gap:6px;font-size:0.82rem;color:#cbbfe5">
+            Email address (optional)
+            <input name="email" type="email" class="mm-input" placeholder="you@example.com" />
+          </label>
+        {% else %}
+          <label style="display:grid;gap:6px;font-size:0.82rem;color:#cbbfe5">
+            Mobile number or email
+            <input name="identifier" type="text" required class="mm-input" placeholder="9876543210 or you@example.com" />
+          </label>
+        {% endif %}
+
+        <label style="display:grid;gap:6px;font-size:0.82rem;color:#cbbfe5">
+          Password
+          <input name="password" type="password" required minlength="6" class="mm-input" placeholder="At least 6 characters" />
+        </label>
+
+        {% if mode == 'register' %}
+          <p style="font-size:0.75rem;color:#a093bc;margin:0;line-height:1.5">
+            Give a normal 10-digit mobile number to get instant ticket SMS via Amazon SNS (no confirmation link needed). Email is optional.
+          </p>
+        {% endif %}
+
+        <button type="submit" class="btn-primary" style="width:100%;margin-top:6px">
+          {{ 'Create Account' if mode == 'register' else 'Sign In' }}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

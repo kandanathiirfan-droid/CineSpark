@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Movie Magic — Midnight Premiere{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://unpkg.com/three@0.172.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+</head>
+<body>
+  <canvas id="mm-sparks" aria-hidden="true"></canvas>
+  <div id="mm-cursor" aria-hidden="true"></div>
+  <div id="mm-curtain" class="curtain-overlay" aria-hidden="true">
+    <div class="curtain-half curtain-left"></div>
+    <div class="curtain-half curtain-right"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a data-curtain href="{{ url_for('index') }}" class="brand">Movie Magic</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a data-curtain href="{{ url_for('index', status='now_playing') }}" class="{% if request.endpoint == 'index' and request.args.get('status') != 'upcoming' %}active{% endif %}">Discover</a>
+        <a data-curtain href="{{ url_for('index', status='upcoming') }}" class="{% if request.endpoint == 'index' and request.args.get('status') == 'upcoming' %}active{% endif %}">Upcoming</a>
+        <a data-curtain href="{{ url_for('bookings_page') }}" class="{% if request.endpoint == 'bookings_page' %}active{% endif %}">My Bookings</a>
+        <button type="button" onclick="openShortcutsModal()">Shortcuts</button>
+      </nav>
+      <div class="header-actions">
+        {% if current_user %}
+          <a data-curtain href="{{ url_for('bookings_page') }}" class="btn-ghost" style="padding:8px 14px;font-size:0.78rem">{{ current_user.name.split()[0] }}</a>
+          <form method="post" action="{{ url_for('logout') }}" style="margin:0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="btn-ghost" style="padding:8px 12px;font-size:0.78rem">Sign Out</button>
+          </form>
+        {% else %}
+          <a data-curtain href="{{ url_for('auth_page') }}" class="btn-primary" style="padding:8px 16px;font-size:0.78rem">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main style="flex:1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong class="font-display" style="font-size:1.3rem;color:#fff;margin-right:14px">Movie Magic</strong>
+        <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+      </div>
+      <div style="display:flex;gap:18px">
+        <button type="button" onclick="openShortcutsModal()" style="background:none;border:none;color:inherit;cursor:pointer;font:inherit">Keyboard Shortcuts</button>
+        <a data-curtain href="{{ url_for('bookings_page') }}">My Bookings</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Trailer Modal -->
+  <div id="trailer-modal" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this) closeTrailerModal()">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.1)">
+        <h2 id="trailer-title" class="font-display" style="margin:0;font-size:1.8rem">Official Trailer</h2>
+        <button type="button" onclick="closeTrailerModal()" class="btn-ghost" style="padding:6px 12px">Close</button>
+      </div>
+      <div id="trailer-stage" style="background:#07030e"></div>
+      <div id="trailer-meta" style="padding:18px 20px"></div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this) closeShortcutsModal()">
+    <div class="modal-box" style="max-width:440px;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 class="font-display" style="margin:0;font-size:1.8rem">Keyboard Shortcuts</h2>
+        <button type="button" onclick="closeShortcutsModal()" class="btn-ghost" style="padding:5px 10px">Close</button>
+      </div>
+      <div style="display:grid;gap:10px;font-size:0.86rem;color:#d7cee8">
+        <div style="display:flex;justify-content:space-between"><span>Focus search bar</span><kbd class="keycap">/</kbd></div>
+        <div style="display:flex;justify-content:space-between"><span>Move between seats</span><kbd class="keycap">↑ ↓ ← →</kbd></div>
+        <div style="display:flex;justify-content:space-between"><span>Select / deselect seat</span><kbd class="keycap">Space</kbd></div>
+        <div style="display:flex;justify-content:space-between"><span>Confirm booking step</span><kbd class="keycap">Enter</kbd></div>
+        <div style="display:flex;justify-content:space-between"><span>Close popup overlay</span><kbd class="keycap">Esc</kbd></div>
+        <div style="display:flex;justify-content:space-between"><span>Open this help dialog</span><kbd class="keycap">?</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

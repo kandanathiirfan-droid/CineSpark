@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Movie Magic{% endblock %}
+
+{% block content %}
+<section class="container" style="padding:48px 20px 72px;max-width:960px">
+  {% if not current_user %}
+    <div style="text-align:center;padding:56px 20px">
+      <h1 class="font-display" style="font-size:3rem;margin:0 0 10px">Sign In to View Your Tickets</h1>
+      <p style="color:#b8abcf;margin-bottom:22px">Access your DynamoDB booking history, QR passes, and SNS email statuses.</p>
+      <a data-curtain href="{{ url_for('auth_page') }}" class="btn-primary">Sign In / Register</a>
+    </div>
+  {% else %}
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:22px">
+      <div>
+        <p class="kicker">MY BOOKINGS</p>
+        <h1 class="font-display" style="margin:0;font-size:3rem">{{ current_user.name }}’s Passes</h1>
+        <p style="color:#b2a5cc;font-size:0.86rem;margin:4px 0 0">{{ current_user.email }}</p>
+      </div>
+      {% if '@' in current_user.email %}
+      <form method="post" action="{{ url_for('sns_resubscribe') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <button type="submit" class="btn-ghost">Send AWS Confirmation Email</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if current_user.sns_message %}
+      <div class="alert {% if current_user.sns_status == 'subscribed_pending_confirmation' %}alert-ok{% else %}alert-warn{% endif %}">
+        {{ current_user.sns_message }}
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="alert alert-err">{{ error }}</div>
+    {% endif %}
+
+    {% if not bookings %}
+      <div class="mm-glass" style="padding:42px;border-radius:18px;text-align:center">
+        <h2 class="font-display" style="font-size:2rem;margin:0 0 8px">No bookings yet</h2>
+        <p style="color:#b2a5cc;margin-bottom:18px">Pick a movie and reserve your seats.</p>
+        <a data-curtain href="{{ url_for('index') }}" class="btn-primary">Browse Movies</a>
+      </div>
+    {% else %}
+      <div style="display:grid;gap:16px">
+        {% for b in bookings %}
+          <article class="ticket-card" style="animation:none">
+            <div class="ticket-main" style="padding:22px">
+              <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <div>
+                  <p class="kicker" style="margin-bottom:4px">{{ b.booking_id }} · {{ b.language_label }}</p>
+                  <h2 class="font-display" style="margin:0;font-size:2rem">{{ b.movie_title }}</h2>
+                  <p style="margin:4px 0 10px;font-size:0.8rem;color:#b8abcf">{{ b.theatre_name }} · {{ b.city }}</p>
+                </div>
+                <div class="font-mono" style="text-align:right">
+                  <div style="font-size:1.1rem;font-weight:700;color:#f4c44e">{{ format_inr(b.total) }}</div>
+                  <div style="font-size:0.72rem;color:#9e91ba">{{ b.payment_method }}</div>
+                </div>
+              </div>
+              <p class="font-mono" style="font-size:0.8rem;color:#d7cee8;margin:0 0 6px">{{ b.show_date }} · {{ b.show_time }} · <span style="color:#ff70cc">{% for s in b.seats %}{{ s.id }}{% if not loop.last %}, {% endif %}{% endfor %}</span></p>
+              <p style="font-size:0.76rem;color:#b9add2;margin:0">{{ b.email_message }}</p>
+            </div>
+            <div class="ticket-stub" style="width:170px;padding:18px">
+              <img src="{{ b.qr_url }}" alt="QR code {{ b.booking_id }}" style="width:104px;height:104px" />
+              <a href="{{ url_for('ticket_page', booking_id=b.booking_id) }}" style="font-size:0.74rem;color:#f4c44e">Open 3D Ticket →</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

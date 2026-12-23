@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}Book {{ movie.title }} — Movie Magic{% endblock %}
+
+{% block content %}
+<section class="container" style="padding:36px 20px 64px">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px">
+    <a data-curtain href="{{ url_for('index', lang=movie.language, city=active_city) }}" class="btn-ghost">← Back to Movies</a>
+    <form method="get" style="display:flex;align-items:center;gap:8px">
+      <input type="hidden" name="lang" value="{{ movie.language }}" />
+      <input type="hidden" name="title" value="{{ movie.title }}" />
+      <select name="city" class="mm-select" onchange="this.form.submit()" aria-label="Change city">
+        {% for c in cities %}
+          <option value="{{ c }}" {% if c == active_city %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="mm-glass" style="padding:22px;border-radius:18px;margin-bottom:22px">
+    <p class="kicker" style="margin-bottom:4px">{{ movie.language_label }} · SAMPLE THEATRES &amp; SHOWTIMES</p>
+    <h1 class="font-display" style="margin:0;font-size:2.8rem">{{ movie.title }}</h1>
+    <p style="margin:6px 0 0;color:#b8abcf;font-size:0.86rem">Atomic double-booking lock enforced via DynamoDB <code class="font-mono" style="color:#f4c44e">TransactWriteItems</code>.</p>
+  </div>
+
+  <!-- Date & Theatre Selection -->
+  <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;margin-bottom:18px">
+    {% for d in dates %}
+      <button type="button" class="tab-btn {% if loop.first %}active{% endif %}" data-date="{{ d.value }}" style="background:#120b21;border:1px solid rgba(255,255,255,0.12);padding:10px 16px">
+        <div style="font-size:0.7rem;opacity:0.85">{{ d.day_name }}</div>
+        <div class="font-mono" style="font-size:0.88rem">{{ d.date_num }}</div>
+      </button>
+    {% endfor %}
+  </div>
+
+  <div style="display:grid;gap:14px;margin-bottom:26px">
+    {% for t in theatres %}
+      <div class="mm-glass" style="padding:18px 20px;border-radius:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
+        <div>
+          <h3 class="font-display" style="margin:0;font-size:1.65rem">{{ t.name }}</h3>
+          <p style="margin:2px 0 0;font-size:0.78rem;color:#a79cbf">{{ t.area }} · {{ t.screen_label }} · {{ t.formats|join(', ') }}</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          {% for tm in t.times %}
+            <button type="button" class="btn-ghost showtime-btn" data-theatre="{{ t.id }}" data-theatre-name="{{ t.name }}" data-time="{{ tm }}" style="font-family:'JetBrains Mono',monospace;font-size:0.78rem">
+              {{ tm }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Curved 3D Cinema Screen + Seat Map -->
+  <div class="mm-glass" style="border-radius:22px;overflow:hidden;background:#0a0514">
+    <div id="screen-3d-wrap" class="screen-wrap"></div>
+    <div style="padding:0 16px 24px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:18px;font-size:0.78rem;color:#c7bddb;margin-bottom:14px">
+        <span>Silver {{ format_inr(pricing.Silver) }}</span>
+        <span style="color:#f4c44e">Gold {{ format_inr(pricing.Gold) }}</span>
+        <span style="color:#ff70cc">Recliner {{ format_inr(pricing.Recliner) }}</span>
+        <span>Arrows move · Space selects · Enter confirms</span>
+      </div>
+
+      <div class="seat-grid" role="grid" aria-label="Cinema seat map">
+        {% for row in seat_rows %}
+          <div class="seat-row" role="row">
+            <span class="seat-label">{{ row.row }}</span>
+            {% for s in row.seats %}
+              <button
+                type="button"
+                class="seat-btn {% if s.tier == 'Gold' %}gold{% elif s.tier == 'Recliner' %}recliner{% endif %} {% if s.aisle_after %}aisle{% endif %}"
+                data-seat="{{ s.id }}"
+                data-tier="{{ s.tier }}"
+                data-price="{{ s.price }}"
+                aria-label="Seat {{ s.id }} {{ s.tier }} {{ format_inr(s.price) }}"
+              >{{ s.number }}</button>
+            {% endfor %}
+            <span class="seat-label">{{ row.row }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div id="booking-error" class="alert alert-err" style="display:none"></div>
+
+  <!-- Summary & Demo Checkout -->
+  <div class="mm-glass" style="margin-top:20px;padding:22px;border-radius:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px">
+    <div>
+      <div id="summary-seats" style="font-size:0.86rem;color:#cbbfe5">Select seats above to calculate total</div>
+      <div id="summary-total" class="font-mono" style="font-size:1.7rem;font-weight:700;color:#f4c44e;margin-top:4px">₹0</div>
+      <div style="font-size:0.75rem;color:#9e91ba">Demo checkout · Server recalculates subtotal + ₹{{ pricing.convenience_fee_per_seat }}/seat + 18% GST</div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <select id="payment-method" class="mm-select" aria-label="Payment method">
+        <option value="Demo UPI">UPI (Demo)</option>
+        <option value="Demo Card">Card (Demo)</option>
+        <option value="Demo NetBanking">NetBanking (Demo)</option>
+      </select>
+      {% if current_user %}
+        <button id="confirm-booking-btn" type="button" data-cursor="book" class="btn-primary" disabled>Pay &amp; Confirm (Demo)</button>
+      {% else %}
+        <a data-curtain href="{{ url_for('auth_page', next=request.full_path) }}" class="btn-primary">Sign In to Book</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const movie = {{ movie | tojson }};
+  const activeCity = {{ active_city | tojson }};
+  const csrfToken = {{ csrf_token | tojson }};
+  const feePerSeat = {{ pricing.convenience_fee_per_seat | tojson }};
+  const gstRate = {{ pricing.gst_rate | tojson }};
+
+  let selectedDate = document.querySelector('[data-date]')?.dataset.date || '';
+  const firstShow = document.querySelector('.showtime-btn');
+  let selectedTheatre = firstShow?.dataset.theatre || '';
+  let selectedTheatreName = firstShow?.dataset.theatreName || activeCity;
+  let selectedTime = firstShow?.dataset.time || '';
+  const selectedSeats = new Map();
+
+  const highlightActiveShow = () => {
+    document.querySelectorAll('.showtime-btn').forEach((b) => {
+      const active = b.dataset.theatre === selectedTheatre && b.dataset.time === selectedTime;
+      b.style.background = active ? '#f4c44e' : '';
+      b.style.color = active ? '#120820' : '';
+      b.style.borderColor = active ? '#f4c44e' : '';
+    });
+  };
+  highlightActiveShow();
+
+  // Curved 3D Cinema Screen (Three.js)
+  const screenWrap = document.getElementById('screen-3d-wrap');
+  let screenCanvas, screenCtx, screenTex;
+  const drawScreen = () => {
+    if (!screenCtx) return;
+    const w = 1024, h = 300;
+    const g = screenCtx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#180726'); g.addColorStop(0.5, '#2d0d42'); g.addColorStop(1, '#140622');
+    screenCtx.fillStyle = g; screenCtx.fillRect(0, 0, w, h);
+    screenCtx.strokeStyle = 'rgba(244,196,78,0.5)'; screenCtx.lineWidth = 3; screenCtx.strokeRect(18, 18, w - 36, h - 36);
+    screenCtx.textAlign = 'center';
+    screenCtx.fillStyle = '#f4c44e'; screenCtx.font = '600 22px monospace';
+    screenCtx.fillText(`NOW SCREENING · ${movie.language_label.toUpperCase()}`, w / 2, 86);
+    screenCtx.fillStyle = '#fff'; screenCtx.font = '800 54px sans-serif';
+    screenCtx.fillText(movie.title.slice(0, 26).toUpperCase(), w / 2, 166);
+    screenCtx.fillStyle = '#d7cee8'; screenCtx.font = '500 22px sans-serif';
+    screenCtx.fillText(`${selectedTheatreName} · ${selectedDate} · ${selectedTime}`, w / 2, 224);
+    if (screenTex) screenTex.needsUpdate = true;
+  };
+  if (screenWrap && window.THREE) {
+    const THREE = window.THREE;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(screenWrap.clientWidth || 900, screenWrap.clientHeight || 200);
+    screenWrap.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, (screenWrap.clientWidth || 900) / (screenWrap.clientHeight || 200), 0.1, 40);
+    camera.position.set(0, 0.2, 5.1);
+    screenCanvas = document.createElement('canvas'); screenCanvas.width = 1024; screenCanvas.height = 300;
+    screenCtx = screenCanvas.getContext('2d');
+    screenTex = new THREE.CanvasTexture(screenCanvas);
+    drawScreen();
+    const arc = Math.PI * 0.42, r = 5.4;
+    const geo = new THREE.CylinderGeometry(r, r, 1.8, 48, 1, true, Math.PI - arc / 2, arc);
+    geo.scale(-1, 1, 1);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: screenTex }));
+    mesh.position.set(0, 0.18, 4.15);
+    scene.add(mesh);
+    const railGeo = new THREE.CylinderGeometry(r + 0.03, r + 0.03, 0.05, 48, 1, true, Math.PI - arc / 2, arc);
+    railGeo.scale(-1, 1, 1);
+    const topR = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xf4c44e, side: THREE.DoubleSide }));
+    topR.position.set(0, 1.1, 4.15); scene.add(topR);
+    const botR = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xf02aa6, side: THREE.DoubleSide }));
+    botR.position.set(0, -0.74, 4.15); scene.add(botR);
+    renderer.render(scene, camera);
+    window.addEventListener('resize', () => {
+      renderer.setSize(screenWrap.clientWidth || 900, screenWrap.clientHeight || 200);
+      renderer.render(scene, camera);
+    });
+  }
+
+  const updateSummary = () => {
+    const seatsArr = [...selectedSeats.entries()];
+    const seatEl = document.getElementById('summary-seats');
+    const totalEl = document.getElementById('summary-total');
+    const btn = document.getElementById('confirm-booking-btn');
+    if (seatsArr.length === 0) {
+      seatEl.textContent = 'Select seats above to calculate total';
+      totalEl.textContent = '₹0';
+      if (btn) btn.disabled = true;
+      return;
+    }
+    const sub = seatsArr.reduce((s, [, info]) => s + info.price, 0);
+    const fee = seatsArr.length * feePerSeat;
+    const gst = (sub + fee) * gstRate;
+    const total = Math.round((sub + fee + gst) * 100) / 100;
+    seatEl.textContent = `Seats (${seatsArr.length}): ${seatsArr.map(([id, info]) => `${id} (${info.tier})`).join(', ')}`;
+    totalEl.textContent = `₹${total.toLocaleString('en-IN')}`;
+    if (btn) btn.disabled = false;
+  };
+
+  const refreshAvailability = async () => {
+    selectedSeats.clear();
+    document.querySelectorAll('.seat-btn').forEach((b) => { b.classList.remove('selected'); b.disabled = false; });
+    updateSummary();
+    drawScreen();
+    try {
+      const qs = new URLSearchParams({ movieId: movie.id, theatreId: selectedTheatre, date: selectedDate, time: selectedTime });
+      const res = await fetch(`/api/bookings/availability?${qs}`);
+      const data = await res.json();
+      const locked = new Set(data.bookedSeats || []);
+      document.querySelectorAll('.seat-btn').forEach((b) => { if (locked.has(b.dataset.seat)) b.disabled = true; });
+    } catch {}
+  };
+
+  document.querySelectorAll('[data-date]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedDate = btn.dataset.date;
+      document.querySelectorAll('[data-date]').forEach((b) => b.classList.toggle('active', b === btn));
+      refreshAvailability();
+    });
+  });
+
+  document.querySelectorAll('.showtime-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedTheatre = btn.dataset.theatre;
+      selectedTheatreName = btn.dataset.theatreName;
+      selectedTime = btn.dataset.time;
+      highlightActiveShow();
+      refreshAvailability();
+    });
+  });
+
+  const seatButtons = [...document.querySelectorAll('.seat-btn')];
+  const errBox = document.getElementById('booking-error');
+  const toggleSeat = (btn) => {
+    if (btn.disabled) return;
+    errBox.style.display = 'none';
+    const id = btn.dataset.seat;
+    if (selectedSeats.has(id)) {
+      selectedSeats.delete(id);
+      btn.classList.remove('selected');
+    } else {
+      if (selectedSeats.size >= 10) {
+        errBox.textContent = 'Maximum 10 seats per booking.';
+        errBox.style.display = 'block';
+        return;
+      }
+      selectedSeats.set(id, { tier: btn.dataset.tier, price: Number(btn.dataset.price) });
+      btn.classList.add('selected');
+    }
+    updateSummary();
+  };
+
+  seatButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => toggleSeat(btn));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === ' ') { e.preventDefault(); toggleSeat(btn); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); seatButtons[Math.min(seatButtons.length - 1, idx + 1)]?.focus(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); seatButtons[Math.max(0, idx - 1)]?.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); seatButtons[Math.min(seatButtons.length - 1, idx + 10)]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); seatButtons[Math.max(0, idx - 10)]?.focus(); }
+      else if (e.key === 'Enter') {
+        const confirmBtn = document.getElementById('confirm-booking-btn');
+        if (confirmBtn && !confirmBtn.disabled) confirmBtn.click();
+      }
+    });
+  });
+
+  const confirmBtn = document.getElementById('confirm-booking-btn');
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', async () => {
+      errBox.style.display = 'none';
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Confirming…';
+      try {
+        const res = await fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify({
+            movieId: movie.id,
+            movieTitle: movie.title,
+            language: movie.language,
+            city: activeCity,
+            theatreId: selectedTheatre,
+            date: selectedDate,
+            time: selectedTime,
+            seats: [...selectedSeats.keys()],
+            paymentMethod: document.getElementById('payment-method').value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errBox.textContent = data.error || 'Booking failed.';
+          errBox.style.display = 'block';
+          if (res.status === 409) refreshAvailability();
+          return;
+        }
+        window.location.href = data.redirectUrl;
+      } catch {
+        errBox.textContent = 'Network error while confirming booking.';
+        errBox.style.display = 'block';
+      } finally {
+        confirmBtn.textContent = 'Pay & Confirm (Demo)';
+        confirmBtn.disabled = selectedSeats.size === 0;
+      }
+    });
+  }
+
+  refreshAvailability();
+});
+</script>
+{% endblock %}

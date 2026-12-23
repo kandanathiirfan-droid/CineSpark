@@ -1,0 +1,6 @@
+{
+  "name": "Movie Magic",
+  "description": "Midnight Premiere movie ticket booking app with 3D cinema visuals, TMDB movie discovery across Telugu, Hindi, English, and Tamil, interactive seat booking, and Amazon SNS e-ticket emails.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

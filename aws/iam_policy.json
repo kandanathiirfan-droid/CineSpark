@@ -1,0 +1,60 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "MovieMagicDynamoDBAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:BatchGetItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/MovieMagic_Users",
+        "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/MovieMagic_Movies",
+        "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/MovieMagic_Movies/index/LanguageStatusIndex",
+        "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/MovieMagic_Bookings",
+        "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/MovieMagic_Bookings/index/UserBookingsIndex"
+      ]
+    },
+    {
+      "Sid": "MovieMagicSNSTicketEmail",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Subscribe",
+        "sns:Publish",
+        "sns:SetSubscriptionAttributes"
+      ],
+      "Resource": "arn:aws:sns:ap-south-1:YOUR_ACCOUNT_ID:YOUR_VERIFIED_TOPIC_NAME"
+    },
+    {
+      "Sid": "MovieMagicSNSDirectSMS",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "MovieMagicCloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": [
+        "arn:aws:logs:ap-south-1:YOUR_ACCOUNT_ID:log-group:/movie-magic/app",
+        "arn:aws:logs:ap-south-1:YOUR_ACCOUNT_ID:log-group:/movie-magic/app:*"
+      ]
+    }
+  ]
+}

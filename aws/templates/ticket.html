@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ booking.booking_id }} — Movie Magic{% endblock %}
+
+{% block content %}
+<section class="container" style="padding:48px 20px 72px;max-width:780px">
+  <div style="text-align:center;margin-bottom:26px">
+    <p class="kicker">CONFIRMED · {{ booking.booking_id }}</p>
+    <h1 class="font-display" style="margin:0;font-size:3.2rem">Your Seats Are Reserved</h1>
+    <p style="color:#c4b9dc;font-size:0.9rem">Show this QR e-ticket at the entrance gate.</p>
+  </div>
+
+  <div class="ticket-card">
+    <div class="ticket-main">
+      <p class="kicker" style="margin-bottom:4px">MOVIE MAGIC · {{ booking.language_label }}</p>
+      <h2 class="font-display" style="margin:0;font-size:2.4rem">{{ booking.movie_title }}</h2>
+      <p style="margin:6px 0 18px;font-size:0.84rem;color:#cbbfe5">{{ booking.theatre_name }} · {{ booking.screen_label }} · {{ booking.city }}</p>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;padding:14px 0;border-top:1px solid rgba(255,255,255,0.1);border-bottom:1px solid rgba(255,255,255,0.1)">
+        <div>
+          <div style="font-size:0.72rem;color:#9e91ba">Date</div>
+          <div class="font-mono" style="font-size:0.9rem;font-weight:600">{{ booking.show_date }}</div>
+        </div>
+        <div>
+          <div style="font-size:0.72rem;color:#9e91ba">Showtime</div>
+          <div class="font-mono" style="font-size:0.9rem;font-weight:600;color:#f4c44e">{{ booking.show_time }}</div>
+        </div>
+        <div>
+          <div style="font-size:0.72rem;color:#9e91ba">Total Paid</div>
+          <div class="font-mono" style="font-size:0.9rem;font-weight:600">{{ format_inr(booking.total) }}</div>
+        </div>
+      </div>
+
+      <p class="font-mono" style="font-size:0.86rem;color:#ff70cc;margin:14px 0 6px">
+        Seats: {% for s in booking.seats %}{{ s.id }} ({{ s.tier }}){% if not loop.last %}, {% endif %}{% endfor %}
+      </p>
+      <p class="font-mono" style="font-size:0.74rem;color:#a79cbf;margin:0">
+        {{ booking.user_name }} · Ref {{ booking.payment_ref }} · {{ booking.payment_method }}
+      </p>
+    </div>
+
+    <div id="ticket-stub" class="ticket-stub">
+      <img src="{{ qr_url }}" alt="QR code for {{ booking.booking_id }}" />
+      <div class="font-mono" style="font-size:0.75rem;color:#f4c44e;font-weight:600">ADMIT {{ booking.seats|length }}</div>
+      <div class="font-mono" style="font-size:0.72rem">{{ booking.booking_id }}</div>
+      <button type="button" onclick="document.getElementById('ticket-stub').classList.toggle('torn')" class="btn-ghost" style="padding:5px 10px;font-size:0.72rem">Tear / Attach Stub</button>
+    </div>
+  </div>
+
+  <div class="alert {% if booking.email_status == 'sent' %}alert-ok{% elif booking.email_status == 'missing_config' %}alert-warn{% else %}alert-err{% endif %}" style="margin-top:22px">
+    <strong>
+      {% if booking.email_status == 'sent' %}Amazon SNS Ticket Alert Sent
+      {% elif booking.email_status == 'missing_config' %}Booking Saved — SNS Not Configured
+      {% else %}Booking Saved — Message Delivery Status{% endif %}
+    </strong><br />
+    {{ booking.email_message }}
+    {% if booking.sns_message_id %}<div class="font-mono" style="font-size:0.72rem;margin-top:4px;opacity:0.8">Message ID: {{ booking.sns_message_id }}</div>{% endif %}
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px">
+    <button type="button" onclick="window.print()" class="btn-ghost">Print Ticket</button>
+    <a data-curtain href="{{ url_for('bookings_page') }}" class="btn-gold">My Bookings</a>
+    <a data-curtain href="{{ url_for('index') }}" class="btn-primary">Explore More Movies</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced) {
+    setTimeout(() => {
+      if (window.confetti) {
+        window.confetti({ particleCount: 70, spread: 68, origin: { y: 0.56 }, colors: ['#f02aa6', '#f4c44e', '#ff70cc', '#ffffff'] });
+      }
+    }, 450);
+    setTimeout(() => {
+      document.getElementById('ticket-stub')?.classList.add('torn');
+    }, 1500);
+  }
+});
+</script>
+{% endblock %}
